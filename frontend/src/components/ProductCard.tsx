@@ -11,7 +11,7 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { addToCart } = useCart();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
@@ -86,28 +86,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             </span>
           </div>
 
-          <button
-            onClick={handleAdd}
-            disabled={adding || isOutOfStock}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
-              isOutOfStock
-                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                : added
-                ? 'bg-emerald-600 text-white'
-                : 'bg-sky-600 hover:bg-sky-700 text-white hover:shadow-sky-100'
-            }`}
-          >
-            {added ? (
-              <>
-                <Check className="w-3.5 h-3.5" /> Added
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="w-3.5 h-3.5" />
-                {adding ? 'Adding...' : 'Add'}
-              </>
-            )}
-          </button>
+          {!isAdmin && (
+            <button
+              onClick={handleAdd}
+              disabled={adding || isOutOfStock}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm ${
+                isOutOfStock
+                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                  : added
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-sky-600 hover:bg-sky-700 text-white hover:shadow-sky-100'
+              }`}
+            >
+              {added ? (
+                <>
+                  <Check className="w-3.5 h-3.5" /> Added
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="w-3.5 h-3.5" />
+                  {adding ? 'Adding...' : 'Add'}
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>

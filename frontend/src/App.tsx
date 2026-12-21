@@ -16,6 +16,7 @@ import { OrdersPage } from './pages/OrdersPage';
 import { OrderDetailPage } from './pages/OrderDetailPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 
 // Admin Pages
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -35,15 +36,23 @@ export const App: React.FC = () => {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/products" element={<ProductsPage />} />
                 <Route path="/products/:id" element={<ProductDetailPage />} />
-                <Route path="/cart" element={<CartPage />} />
+                <Route
+                  path="/cart"
+                  element={
+                    <ProtectedRoute customerOnly>
+                      <CartPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
                 {/* Protected Customer Routes */}
                 <Route
                   path="/checkout"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute customerOnly>
                       <CheckoutPage />
                     </ProtectedRoute>
                   }
@@ -51,7 +60,7 @@ export const App: React.FC = () => {
                 <Route
                   path="/orders"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute customerOnly>
                       <OrdersPage />
                     </ProtectedRoute>
                   }

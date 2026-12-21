@@ -6,13 +6,13 @@ import {
   removeCartItem,
   clearCart,
 } from '../controllers/cartController';
-import { authenticate } from '../middleware/authMiddleware';
+import { authenticate, requireCustomer } from '../middleware/authMiddleware';
 import { validate } from '../middleware/validate';
 import { addToCartSchema, updateCartItemSchema } from '../schemas/cartSchemas';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, requireCustomer);
 
 router.get('/', getCart);
 router.post('/items', validate(addToCartSchema), addToCart);

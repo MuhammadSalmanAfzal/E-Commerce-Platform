@@ -78,30 +78,34 @@ export const Navbar: React.FC = () => {
               </Link>
             )}
 
-            {/* Cart Icon */}
-            <Link
-              to="/cart"
-              className="relative p-2 text-slate-600 hover:text-sky-600 transition"
-              title="Shopping Cart"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              {cart && cart.totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 bg-sky-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center animate-pulse">
-                  {cart.totalItems}
-                </span>
-              )}
-            </Link>
+            {/* Cart Icon (customers & guests only) */}
+            {!isAdmin && (
+              <Link
+                to="/cart"
+                className="relative p-2 text-slate-600 hover:text-sky-600 transition"
+                title="Shopping Cart"
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {cart && cart.totalItems > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-sky-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center animate-pulse">
+                    {cart.totalItems}
+                  </span>
+                )}
+              </Link>
+            )}
 
             {/* User Dropdown / Auth Links */}
             {user ? (
               <div className="flex items-center space-x-3">
-                <Link
-                  to="/orders"
-                  className="flex items-center gap-1.5 text-slate-600 hover:text-sky-600 transition"
-                >
-                  <Package className="w-4 h-4" />
-                  Orders
-                </Link>
+                {!isAdmin && (
+                  <Link
+                    to="/orders"
+                    className="flex items-center gap-1.5 text-slate-600 hover:text-sky-600 transition"
+                  >
+                    <Package className="w-4 h-4" />
+                    Orders
+                  </Link>
+                )}
                 <div className="flex items-center space-x-2 pl-2 border-l border-slate-200">
                   <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
                     {user.name.split(' ')[0]}
@@ -135,14 +139,16 @@ export const Navbar: React.FC = () => {
 
           {/* Mobile hamburger button */}
           <div className="flex md:hidden items-center space-x-2">
-            <Link to="/cart" className="relative p-2 text-slate-600">
-              <ShoppingCart className="w-5 h-5" />
-              {cart && cart.totalItems > 0 && (
-                <span className="absolute top-0 right-0 bg-sky-600 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
-                  {cart.totalItems}
-                </span>
-              )}
-            </Link>
+            {!isAdmin && (
+              <Link to="/cart" className="relative p-2 text-slate-600">
+                <ShoppingCart className="w-5 h-5" />
+                {cart && cart.totalItems > 0 && (
+                  <span className="absolute top-0 right-0 bg-sky-600 text-white text-xs font-bold rounded-full h-4 w-4 flex items-center justify-center">
+                    {cart.totalItems}
+                  </span>
+                )}
+              </Link>
+            )}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 text-slate-600 hover:text-slate-900"
@@ -185,13 +191,15 @@ export const Navbar: React.FC = () => {
             )}
             {user ? (
               <>
-                <Link
-                  to="/orders"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 font-medium text-slate-700 hover:text-sky-600"
-                >
-                  My Orders
-                </Link>
+                {!isAdmin && (
+                  <Link
+                    to="/orders"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-2 font-medium text-slate-700 hover:text-sky-600"
+                  >
+                    My Orders
+                  </Link>
+                )}
                 <button
                   onClick={() => {
                     logout();

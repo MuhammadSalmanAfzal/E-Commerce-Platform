@@ -8,7 +8,7 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, role?: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -16,23 +16,27 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('user');
+    const saved = sessionStorage.getItem('user');
     return saved ? JSON.parse(saved) : null;
   });
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+  const [token, setToken] = useState<string | null>(() => sessionStorage.getItem('token'));
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    const initAuth = async () => {
-      const storedToken = localStorage.getItem('token');
+    // Clear any legacy localStorage auth so every new browser session requires login
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+
+    const verifySession = async () => {
+      const storedToken = sessionStorage.getItem('token');
       if (storedToken) {
         try {
           const res = await api.get<ApiResponse<{ user: User }>>('/auth/me');
           setUser(res.data.data.user);
-          localStorage.setItem('user', JSON.stringify(res.data.data.user));
+          sessionStorage.setItem('user', JSON.stringify(res.data.data.user));
         } catch (err) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
+          sessionStorage.removeItem('token');
+          sessionStorage.removeItem('user');
           setUser(null);
           setToken(null);
         }
@@ -45,11 +49,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToken(null);
     };
 
+    const handleWindowFocus = () => {
+      if (sessionStorage.getItem('token')) {
+        verifySession();
+      }
+    };
+
     window.addEventListener('auth-logout', handleLogout);
-    initAuth();
+    window.addEventListener('focus', handleWindowFocus);
+    verifySession();
 
     return () => {
       window.removeEventListener('auth-logout', handleLogout);
+      window.removeEventListener('focus', handleWindowFocus);
     };
   }, []);
 
@@ -61,27 +73,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { user: loggedInUser, token: authToken } = res.data.data;
     setUser(loggedInUser);
     setToken(authToken);
-    localStorage.setItem('token', authToken);
-    localStorage.setItem('user', JSON.stringify(loggedInUser));
+    sessionStorage.setItem('token', authToken);
+    sessionStorage.setItem('user', JSON.stringify(loggedInUser));
   };
 
-  const register = async (name: string, email: string, password: string, role?: string) => {
+  const register = async (name: string, email: string, password: string) => {
     const res = await api.post<ApiResponse<{ user: User; token: string }>>('/auth/register', {
       name,
       email,
       password,
-      role,
     });
     const { user: registeredUser, token: authToken } = res.data.data;
     setUser(registeredUser);
     setToken(authToken);
-    localStorage.setItem('token', authToken);
-    localStorage.setItem('user', JSON.stringify(registeredUser));
+    sessionStorage.setItem('token', authToken);
+    sessionStorage.setItem('user', JSON.stringify(registeredUser));
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    if (sessionStorage.getItem('token')) {
+      api.post('/auth/logout').catch(() => {});
+    }
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
     setUser(null);
     setToken(null);
   };

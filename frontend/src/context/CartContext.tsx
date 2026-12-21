@@ -21,7 +21,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(false);
 
   const fetchCart = async () => {
-    if (!user) {
+    if (!user || user.role === 'ADMIN') {
       setCart(null);
       return;
     }
@@ -37,7 +37,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (user) {
+    if (user && user.role !== 'ADMIN') {
       fetchCart();
     } else {
       setCart(null);

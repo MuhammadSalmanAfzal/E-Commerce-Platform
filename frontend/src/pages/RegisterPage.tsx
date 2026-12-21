@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Lock, Mail, User, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { PasswordChecklist } from '../components/PasswordChecklist';
+import { isStrongPassword } from '../utils/passwordValidation';
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
@@ -10,16 +12,21 @@ export const RegisterPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'CUSTOMER' | 'ADMIN'>('CUSTOMER');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!isStrongPassword(password)) {
+      setError('Password must be at least 8 characters with 1 uppercase letter, 1 number, and 1 special symbol.');
+      return;
+    }
+
     try {
       setLoading(true);
-      await register(name, email, password, role);
+      await register(name, email, password);
       navigate('/');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Registration failed. Please check inputs.');
@@ -87,26 +94,15 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="Min 8 chars, A-Z, 0-9, symbol"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:bg-white focus:border-sky-500 transition"
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3.5 pointer-events-none" />
             </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700">Account Type</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as any)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:bg-white focus:border-sky-500 transition"
-            >
-              <option value="CUSTOMER">Customer (Standard shopper)</option>
-              <option value="ADMIN">Administrator (Can manage products & orders)</option>
-            </select>
+            <PasswordChecklist password={password} />
           </div>
 
           <button

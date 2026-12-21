@@ -11,6 +11,7 @@ jest.mock('../src/config/prisma', () => {
       user: {
         findUnique: jest.fn(),
         create: jest.fn(),
+        update: jest.fn(),
         findMany: jest.fn(),
         count: jest.fn(),
       },
@@ -59,6 +60,7 @@ jest.mock('../src/config/prisma', () => {
       user: {
         findUnique: jest.fn(),
         create: jest.fn(),
+        update: jest.fn(),
         findMany: jest.fn(),
         count: jest.fn(),
       },
@@ -116,6 +118,7 @@ describe('E-Commerce Platform REST API Test Suite', () => {
     email: 'customer@test.com',
     passwordHash: '$2a$10$abcdefghijklmnopqrstuv',
     role: 'CUSTOMER',
+    activeSessionId: 'session-customer-1',
     createdAt: new Date(),
   };
 
@@ -125,6 +128,7 @@ describe('E-Commerce Platform REST API Test Suite', () => {
     email: 'admin@test.com',
     passwordHash: '$2a$10$abcdefghijklmnopqrstuv',
     role: 'ADMIN',
+    activeSessionId: 'session-admin-1',
     createdAt: new Date(),
   };
 
@@ -154,11 +158,13 @@ describe('E-Commerce Platform REST API Test Suite', () => {
       userId: mockUser.id,
       email: mockUser.email,
       role: 'CUSTOMER',
+      sessionId: mockUser.activeSessionId,
     });
     adminToken = signToken({
       userId: mockAdmin.id,
       email: mockAdmin.email,
       role: 'ADMIN',
+      sessionId: mockAdmin.activeSessionId,
     });
   });
 
@@ -181,7 +187,7 @@ describe('E-Commerce Platform REST API Test Suite', () => {
     const res = await request(app).post('/api/auth/register').send({
       name: 'Customer Test',
       email: 'customer@test.com',
-      password: 'password123',
+      password: 'Password123!',
     });
 
     expect(res.status).toBe(201);
@@ -197,7 +203,7 @@ describe('E-Commerce Platform REST API Test Suite', () => {
     const res = await request(app).post('/api/auth/register').send({
       name: 'Customer Test',
       email: 'customer@test.com',
-      password: 'password123',
+      password: 'Password123!',
     });
 
     expect(res.status).toBe(409);
@@ -241,14 +247,20 @@ describe('E-Commerce Platform REST API Test Suite', () => {
 
   // 7. Auth: GET /api/auth/me with valid token
   it('7. GET /api/auth/me should return user profile with valid token', async () => {
-    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
-      id: mockUser.id,
-      name: mockUser.name,
-      email: mockUser.email,
-      role: mockUser.role,
-      createdAt: mockUser.createdAt,
-      cart: { items: [] },
-    });
+    (prisma.user.findUnique as jest.Mock)
+      .mockResolvedValueOnce({
+        id: mockUser.id,
+        role: mockUser.role,
+        activeSessionId: mockUser.activeSessionId,
+      })
+      .mockResolvedValueOnce({
+        id: mockUser.id,
+        name: mockUser.name,
+        email: mockUser.email,
+        role: mockUser.role,
+        createdAt: mockUser.createdAt,
+        cart: { items: [] },
+      });
 
     const res = await request(app)
       .get('/api/auth/me')
@@ -292,6 +304,12 @@ describe('E-Commerce Platform REST API Test Suite', () => {
 
   // 11. Products: POST /api/products rejected for non-admin
   it('11. POST /api/products should be forbidden for regular customer', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockUser.id,
+      role: mockUser.role,
+      activeSessionId: mockUser.activeSessionId,
+    });
+
     const res = await request(app)
       .post('/api/products')
       .set('Authorization', `Bearer ${customerToken}`)
@@ -308,6 +326,11 @@ describe('E-Commerce Platform REST API Test Suite', () => {
 
   // 12. Products: POST /api/products allowed for admin
   it('12. POST /api/products should allow admin to create product', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockAdmin.id,
+      role: mockAdmin.role,
+      activeSessionId: mockAdmin.activeSessionId,
+    });
     (prisma.category.findUnique as jest.Mock).mockResolvedValue(mockCategory);
     (prisma.product.create as jest.Mock).mockResolvedValue(mockProduct);
 
@@ -328,6 +351,11 @@ describe('E-Commerce Platform REST API Test Suite', () => {
 
   // 13. Cart: GET /api/cart
   it('13. GET /api/cart should retrieve user cart', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockUser.id,
+      role: mockUser.role,
+      activeSessionId: mockUser.activeSessionId,
+    });
     (prisma.cart.findUnique as jest.Mock).mockResolvedValue({
       id: 'cart-1',
       userId: mockUser.id,
@@ -351,6 +379,11 @@ describe('E-Commerce Platform REST API Test Suite', () => {
 
   // 14. Cart: POST /api/cart/items
   it('14. POST /api/cart/items should add an item to the cart', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockUser.id,
+      role: mockUser.role,
+      activeSessionId: mockUser.activeSessionId,
+    });
     (prisma.product.findUnique as jest.Mock).mockResolvedValue(mockProduct);
     (prisma.cart.findUnique as jest.Mock).mockResolvedValue({ id: 'cart-1', userId: mockUser.id });
     (prisma.cartItem.findUnique as jest.Mock).mockResolvedValue(null);
@@ -375,10 +408,118 @@ describe('E-Commerce Platform REST API Test Suite', () => {
 
   // 15. Admin: GET /api/admin/stats forbidden for customer
   it('15. GET /api/admin/stats should return 403 for customer', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockUser.id,
+      role: mockUser.role,
+      activeSessionId: mockUser.activeSessionId,
+    });
+
     const res = await request(app)
       .get('/api/admin/stats')
       .set('Authorization', `Bearer ${customerToken}`);
 
     expect(res.status).toBe(403);
+  });
+
+  // 16. Admin cannot place orders or use cart
+  it('16. POST /api/orders should return 403 for admin', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockAdmin.id,
+      role: mockAdmin.role,
+      activeSessionId: mockAdmin.activeSessionId,
+    });
+
+    const res = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        shippingAddress: '123 Admin Street',
+        paymentMethod: 'stripe_mock',
+      });
+
+    expect(res.status).toBe(403);
+  });
+
+  // 17. Register always assigns CUSTOMER role even if ADMIN is sent
+  it('17. POST /api/auth/register should always create a CUSTOMER account', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+    (prisma.user.create as jest.Mock).mockResolvedValue(mockUser);
+
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Attempt Admin',
+      email: 'newuser@test.com',
+      password: 'Password123!',
+      role: 'ADMIN',
+    });
+
+    expect(res.status).toBe(201);
+    expect(prisma.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          role: 'CUSTOMER',
+        }),
+      })
+    );
+  });
+
+  // 18. Single-session check rejects stale sessionId
+  it('18. GET /api/auth/me should return 401 when sessionId does not match activeSessionId', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      id: mockUser.id,
+      role: mockUser.role,
+      activeSessionId: 'different-browser-session',
+    });
+
+    const res = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${customerToken}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  // 19. Forgot password allowed for customer, forbidden for admin
+  it('19. POST /api/auth/forgot-password should generate reset token for customer and reject admin', async () => {
+    (prisma.user.findUnique as jest.Mock).mockResolvedValueOnce(mockUser);
+    const customerRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: mockUser.email });
+    expect(customerRes.status).toBe(200);
+    expect(customerRes.body.data.resetToken).toBeDefined();
+
+    (prisma.user.findUnique as jest.Mock).mockResolvedValueOnce(mockAdmin);
+    const adminRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: mockAdmin.email });
+    expect(adminRes.status).toBe(403);
+  });
+
+  // 20. Reset password updates customer password
+  it('20. POST /api/auth/reset-password should update customer password with valid token', async () => {
+    const { signPasswordResetToken } = require('../src/utils/jwt');
+    const resetToken = signPasswordResetToken({
+      userId: mockUser.id,
+      email: mockUser.email,
+    });
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+    (prisma.user.update as jest.Mock).mockResolvedValue(mockUser);
+
+    const res = await request(app).post('/api/auth/reset-password').send({
+      token: resetToken,
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
+  // 21. Weak passwords rejected on registration and reset
+  it('21. POST /api/auth/register should reject weak passwords', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'Weak User',
+      email: 'weak@test.com',
+      password: 'password123',
+    });
+
+    expect(res.status).toBe(422);
   });
 });

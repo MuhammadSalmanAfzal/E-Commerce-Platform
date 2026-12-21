@@ -5,11 +5,13 @@ import { useAuth } from '../context/AuthContext';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   adminOnly?: boolean;
+  customerOnly?: boolean;
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   adminOnly = false,
+  customerOnly = false,
 }) => {
   const { user, token, loading, isAdmin } = useAuth();
   const location = useLocation();
@@ -28,6 +30,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (adminOnly && !isAdmin) {
     return <Navigate to="/" replace />;
+  }
+
+  if (customerOnly && isAdmin) {
+    return <Navigate to="/admin" replace />;
   }
 
   return <>{children}</>;

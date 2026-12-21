@@ -6,7 +6,7 @@ import {
   getAllOrders,
   updateOrderStatus,
 } from '../controllers/orderController';
-import { authenticate, requireAdmin } from '../middleware/authMiddleware';
+import { authenticate, requireAdmin, requireCustomer } from '../middleware/authMiddleware';
 import { validate } from '../middleware/validate';
 import { createOrderSchema, updateOrderStatusSchema } from '../schemas/orderSchemas';
 
@@ -14,9 +14,11 @@ const router = Router();
 
 router.use(authenticate);
 
-// Customer & Admin access
-router.post('/', validate(createOrderSchema), createOrder);
-router.get('/', getUserOrders);
+// Customer-only order placement & history
+router.post('/', requireCustomer, validate(createOrderSchema), createOrder);
+router.get('/', requireCustomer, getUserOrders);
+
+// Customer (own orders) & Admin (any order details)
 router.get('/:id', getOrderById);
 
 // Admin-only order management
