@@ -104,12 +104,12 @@ graph TD
 
 ---
 
-## 🔑 Demo Credentials
+## 🔑 Account Credentials
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Administrator** | `admin@ecommerce.com` | `AdminPassword123!` |
-| **Customer** | `customer@ecommerce.com` | `CustomerPassword123!` |
+| **Administrator** | Configured via `ADMIN_EMAIL` in `.env` | Configured via `ADMIN_PASSWORD` in `.env` |
+| **Customer (Demo)** | `customer@ecommerce.com` | `CustomerPassword123!` |
 
 ---
 

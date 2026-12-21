@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
@@ -5,6 +6,13 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Seeding database...');
+
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminEmail || !adminPassword) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set in environment variables (.env) before seeding.');
+  }
 
   // Clean existing data
   await prisma.orderItem.deleteMany({});
@@ -16,14 +24,14 @@ async function main() {
   await prisma.user.deleteMany({});
 
   // Hash passwords
-  const adminPasswordHash = await bcrypt.hash('AdminPassword123!', 10);
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
   const customerPasswordHash = await bcrypt.hash('CustomerPassword123!', 10);
 
   // 1. Create Users
   const admin = await prisma.user.create({
     data: {
       name: 'Salman Admin',
-      email: 'admin@ecommerce.com',
+      email: adminEmail.toLowerCase(),
       passwordHash: adminPasswordHash,
       role: 'ADMIN',
       cart: { create: {} },
@@ -41,7 +49,7 @@ async function main() {
   });
 
   console.log('👤 Users created:');
-  console.log(' - Admin: admin@ecommerce.com / AdminPassword123!');
+  console.log(` - Admin: ${admin.email} (password from ADMIN_PASSWORD env)`);
   console.log(' - Customer: customer@ecommerce.com / CustomerPassword123!');
 
   // 2. Create Categories
