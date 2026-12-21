@@ -1,21 +1,27 @@
 # 🛍️ AuraStore - Full-Stack E-Commerce Platform
 
-A production-grade, full-stack E-Commerce web application engineered with modern web standards: **React 18**, **TypeScript**, **Tailwind CSS**, **Node.js**, **Express**, **PostgreSQL**, **Prisma ORM**, **JWT Authentication**, and **Docker**.
+A production-grade, full-stack E-Commerce web application engineered with modern web standards: **React 18**, **TypeScript**, **Tailwind CSS**, **Node.js**, **Express**, **PostgreSQL (Neon)**, **Prisma ORM**, **JWT Authentication**, **Docker**, and **Vercel**.
+
+### 🌐 Live Deployment
+* **Frontend (Storefront):** https://aurastore-frontend.vercel.app
+* **Backend API:** https://aurastore-backend-fawn.vercel.app/api/health
 
 ---
 
 ## 🌟 Key Features
 
-### 👤 Customer Experience
-* **Authentication & Profiles:** User registration and login with bcrypt password hashing and secure JWT authentication.
+### 👤 Customer Experience & Security
+* **Authentication & Session Security:** Customer-only registration with bcrypt password hashing, strong password enforcement (8+ characters, uppercase, number, special symbol), and single-active-session JWT verification (logging in from a new browser invalidates previous sessions).
+* **Password Reset:** Self-service forgot/reset password flow exclusively for customer accounts.
 * **Product Catalog:** Real-time search by keyword, category filtering, price filtering, and sorting (price low-to-high, high-to-low, newest).
 * **Pagination:** Server-side pagination with dynamic page controls.
 * **Product Detail Page:** High-resolution product images, stock status indicators, quantity picker, and responsive view.
-* **Persistent Cart:** Shopping cart synchronized and stored in the database per user account.
-* **Checkout Flow:** Shipping details input, payment method selection (Stripe test mode / mock instant payment), and stock availability checks.
+* **Persistent Cart:** Shopping cart synchronized and stored in the database per customer account.
+* **Checkout Flow:** Shipping details input, payment method selection (Stripe test mode / Cash on Delivery), and atomic stock availability checks.
 * **Order History:** Complete history of customer purchases with status tracking badges (*Pending, Paid, Shipped, Delivered, Cancelled*).
 
 ### 🛡️ Admin Dashboard & Management
+* **Role Isolation:** Admin accounts use pre-seeded credentials only (no public admin registration) and are restricted strictly to store management (blocked from cart/checkout).
 * **Analytics Overview:** KPI summary cards for Total Revenue, Total Orders, Total Customers, and Total Products.
 * **Order Status Breakdown:** Real-time counts for Pending, Paid, Shipped, and Delivered orders.
 * **Inventory Management:** Full CRUD operations for products with image upload support (via Multer), category assignment, price, and stock controls.
@@ -49,7 +55,7 @@ graph TD
 
 | Table | Key Columns | Description |
 | :--- | :--- | :--- |
-| **users** | `id`, `name`, `email`, `passwordHash`, `role`, `createdAt` | Supports `CUSTOMER` and `ADMIN` roles |
+| **users** | `id`, `name`, `email`, `passwordHash`, `role`, `activeSessionId`, `createdAt` | Supports `CUSTOMER` and `ADMIN` roles with single-session tracking |
 | **categories** | `id`, `name`, `slug`, `description` | Product groupings (Electronics, Fashion, etc.) |
 | **products** | `id`, `title`, `description`, `price`, `stock`, `imageUrl`, `categoryId` | Store items with inventory counts |
 | **carts** | `id`, `userId`, `createdAt` | One persistent cart per user |
@@ -62,8 +68,11 @@ graph TD
 ## 🔌 REST API Endpoints (15+ Routes)
 
 ### Authentication
-* `POST /api/auth/register` - Create a new user account (Customer or Admin)
-* `POST /api/auth/login` - Authenticate user & receive JWT token
+* `POST /api/auth/register` - Register a new customer account (with strong password validation)
+* `POST /api/auth/login` - Authenticate user, rotate active session, & receive JWT token
+* `POST /api/auth/logout` - Invalidate current active session
+* `POST /api/auth/forgot-password` - Generate password reset token *(Customer only)*
+* `POST /api/auth/reset-password` - Reset customer password with valid reset token
 * `GET /api/auth/me` - Retrieve current logged-in user profile & cart
 
 ### Products & Categories
@@ -101,8 +110,6 @@ graph TD
 | :--- | :--- | :--- |
 | **Administrator** | `admin@ecommerce.com` | `AdminPassword123!` |
 | **Customer** | `customer@ecommerce.com` | `CustomerPassword123!` |
-
-*(Both accounts can also be quickly filled on the login page via one-click demo buttons).*
 
 ---
 
@@ -145,7 +152,7 @@ npm run dev
 
 ## 🧪 Running Automated Tests
 
-The backend includes a comprehensive 15-test integration suite built with **Jest** and **Supertest** covering authentication, product queries, cart mutations, order creation, and role authorization guards.
+The backend includes a comprehensive **21-test** integration suite built with **Jest** and **Supertest** covering authentication, single-session enforcement, password strength & reset flows, product queries, cart mutations, order creation, and role authorization guards.
 
 ```bash
 cd backend
@@ -154,26 +161,8 @@ npm test
 
 Expected output:
 ```text
-PASS tests/api.test.ts
-  E-Commerce Platform REST API Test Suite
-    √ 1. GET /api/health should return 200 OK
-    √ 2. POST /api/auth/register should register a new customer
-    √ 3. POST /api/auth/register should reject already registered email
-    √ 4. POST /api/auth/login should log in with valid credentials
-    √ 5. POST /api/auth/login should fail with invalid credentials
-    √ 6. GET /api/auth/me should reject request without token
-    √ 7. GET /api/auth/me should return user profile with valid token
-    √ 8. GET /api/products should return product list with pagination
-    √ 9. GET /api/products/:id should return single product details
-    √ 10. GET /api/products/:id should return 404 for non-existent product
-    √ 11. POST /api/products should be forbidden for regular customer
-    √ 12. POST /api/products should allow admin to create product
-    √ 13. GET /api/cart should retrieve user cart
-    √ 14. POST /api/cart/items should add an item to the cart
-    √ 15. GET /api/admin/stats should return 403 for customer
-
 Test Suites: 1 passed, 1 total
-Tests:       15 passed, 15 total
+Tests:       21 passed, 21 total
 ```
 
 ---
@@ -197,16 +186,16 @@ docker compose down -v
 
 ---
 
-## 🌐 Production Deployment Guide
+## 🌐 Production Deployment (Vercel + Neon)
 
-* **Frontend (Vercel / Netlify):** Deploy the `/frontend` directory. Set `VITE_API_URL` to your production backend URL.
-* **Backend (Render / Railway):** Deploy the `/backend` directory as a Web Service. Set environment variables `DATABASE_URL`, `JWT_SECRET`, and `CLIENT_URL`.
-* **Database (Supabase / Neon / Render PostgreSQL):** Provision a managed PostgreSQL instance and supply the connection string as `DATABASE_URL`.
+* **Frontend (Vercel):** Deploy the `/frontend` directory (`frontend/vercel.json` handles SPA routing). Set `VITE_API_URL` to your backend API URL (e.g. `https://aurastore-backend-fawn.vercel.app/api`).
+* **Backend (Vercel Serverless):** Deploy the `/backend` directory (`backend/vercel.json` + `backend/api/index.ts`). Set environment variables `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_ENV=production`, and `CLIENT_URL` (your Vercel frontend URL).
+* **Database (Neon PostgreSQL):** Provision a managed PostgreSQL instance on Neon and supply the pooled connection string as `DATABASE_URL`.
 
 ---
 
 ## 💼 CV Highlights
 
-* **Built a full-stack store** with product catalog, database-persisted shopping cart, checkout flow, and customer order history using 15+ RESTful APIs.
-* **Implemented JWT authentication** and a role-based administrator dashboard for inventory management, sales metrics, and real-time order status fulfillment.
-* **Engineered containerized deployment** using Docker and Docker Compose with PostgreSQL, automated database seeding, and 15 Jest/Supertest integration tests.
+* **Built a full-stack store** with product catalog, database-persisted shopping cart, checkout flow, and customer order history using 18+ RESTful APIs.
+* **Implemented hardened JWT authentication** with single-session enforcement, strong password validation, customer-only registration/password-reset, and a role-isolated administrator dashboard.
+* **Deployed on Vercel & Neon PostgreSQL** with Docker Compose support, automated database seeding, and 21 Jest/Supertest integration tests.
